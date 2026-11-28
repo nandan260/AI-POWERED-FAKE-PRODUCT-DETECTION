@@ -252,31 +252,20 @@
                 🤖 AI Visual Verification
               </h3>
 
-              {% if logged_in %}
-                <form action="/verify-image" method="POST" enctype="multipart/form-data" style="display:flex;flex-direction:column;gap:16px">
-                  <input type="hidden" name="serial_no" value="{{ product[3] }}">
+              <form action="/verify-image" method="POST" enctype="multipart/form-data" style="display:flex;flex-direction:column;gap:16px">
+                <input type="hidden" name="serial_no" value="{{ product[3] }}">
 
-                  <label for="consumer_image" style="min-height:140px;border:2px dashed #C8D9E6;border-radius:16px;background:#F6F9FB;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;cursor:pointer;padding:20px;text-align:center;transition:border-color 0.15s">
-                    <input type="file" name="consumer_image" id="consumer_image" accept="image/*" required style="display:none" onchange="handleImageSelected(event)">
-                    <div style="font-size:28px">📷</div>
-                    <span id="uploadLabelText" style="font-size:14px;font-weight:600;color:#2F4156">Click to upload product photo</span>
-                    <span style="font-size:12px;color:#567C8D">AI inspects image against factory reference</span>
-                  </label>
+                <label for="consumer_image" style="min-height:140px;border:2px dashed #C8D9E6;border-radius:16px;background:#F6F9FB;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;cursor:pointer;padding:20px;text-align:center;transition:border-color 0.15s">
+                  <input type="file" name="consumer_image" id="consumer_image" accept="image/*" required style="display:none" onchange="handleImageSelected(event)">
+                  <div style="font-size:28px">📷</div>
+                  <span id="uploadLabelText" style="font-size:14px;font-weight:600;color:#2F4156">Click to upload product photo</span>
+                  <span style="font-size:12px;color:#567C8D">AI inspects image against factory reference</span>
+                </label>
 
-                  <button type="submit" class="action-btn" style="height:46px;border:0;border-radius:999px;background:#2F4156;color:#fff;font:inherit;font-size:14px;font-weight:600;cursor:pointer;box-shadow:0 8px 18px -6px rgba(47,65,86,0.28)">
-                    Verify with AI
-                  </button>
-                </form>
-              {% else %}
-                <div style="display:flex;flex-direction:column;gap:14px;padding:18px;background:#F6F9FB;border-radius:16px;border:1px solid #EAF1F6">
-                  <span style="font-size:14px;color:#567C8D">
-                    Sign in to your Consumer account to run deep learning AI image verification on this product.
-                  </span>
-                  <a href="/consumer/login" class="action-btn" style="height:42px;display:inline-flex;align-items:center;justify-content:center;border-radius:999px;background:#2F4156;color:#fff;font-size:13px;font-weight:600;text-align:center">
-                    Sign in to Verify Image
-                  </a>
-                </div>
-              {% endif %}
+                <button type="submit" class="action-btn" style="height:46px;border:0;border-radius:999px;background:#2F4156;color:#fff;font:inherit;font-size:14px;font-weight:600;cursor:pointer;box-shadow:0 8px 18px -6px rgba(47,65,86,0.28)">
+                  Verify with AI
+                </button>
+              </form>
             </div>
 
           </div>

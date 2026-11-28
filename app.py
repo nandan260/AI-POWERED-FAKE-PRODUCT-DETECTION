@@ -1474,10 +1474,19 @@ def verify_product_page(serial_no):
 @app.route("/verify-image", methods=["POST"])
 def verify_image():
 
+    # Directly log in consumer if not already logged in
     if "consumer_id" not in session:
-        return redirect("/consumer/login")
+        try:
+            conn_c = sqlite3.connect("database.db")
+            cur_c = conn_c.cursor()
+            cur_c.execute("SELECT id FROM consumers ORDER BY id ASC LIMIT 1")
+            c_row = cur_c.fetchone()
+            conn_c.close()
+            session["consumer_id"] = c_row[0] if c_row else 1
+        except Exception:
+            session["consumer_id"] = 1
 
-    consumer_id = session["consumer_id"]
+    consumer_id = session.get("consumer_id")
 
     serial_no = request.form["serial_no"]
 

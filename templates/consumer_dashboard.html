@@ -259,15 +259,24 @@
 
       <!-- 3. Verify Tab -->
       <div id="tabVerify" class="tab-pane" style="gap:20px">
-        <form id="verifyForm" onsubmit="handleVerifySubmit(event)" style="width:min(100%,480px);display:flex;flex-direction:column;gap:16px">
+        <form id="verifyForm" action="/verify-image" method="POST" enctype="multipart/form-data" onsubmit="handleVerifySubmit(event)" style="width:min(100%,480px);display:flex;flex-direction:column;gap:16px">
           <div style="display:flex;flex-direction:column;gap:6px">
-            <h3 style="margin:0;font-size:18px;font-weight:700;color:#2F4156">Verify Product</h3>
-            <span style="font-size:14px;color:#567C8D">Enter serial number to verify blockchain custody and proceed to AI visual inspection.</span>
+            <h3 style="margin:0;font-size:18px;font-weight:700;color:#2F4156">AI Product Verification</h3>
+            <span style="font-size:14px;color:#567C8D">Enter serial number and add product photo to directly run AI visual verification and view report.</span>
           </div>
-          <div style="display:flex;gap:8px">
-            <input id="verifySerialInput" placeholder="Enter serial number, e.g. 1001" required style="flex:1;height:48px;padding:0 20px;border:1px solid #C8D9E6;border-radius:999px;font:inherit;font-size:14px;outline:0;background:#fff;color:#2F4156;font-family:'JetBrains Mono',monospace">
-            <button type="submit" class="action-btn" style="height:48px;padding:0 24px;border:0;border-radius:999px;background:#2F4156;color:#fff;font:inherit;font-size:14px;font-weight:600;cursor:pointer;box-shadow:0 8px 18px -6px rgba(47,65,86,0.28)">Verify</button>
-          </div>
+
+          <input name="serial_no" id="verifySerialInput" placeholder="Enter serial number, e.g. 1001" required style="height:48px;padding:0 20px;border:1px solid #C8D9E6;border-radius:999px;font:inherit;font-size:14px;outline:0;background:#fff;color:#2F4156;font-family:'JetBrains Mono',monospace">
+
+          <label for="consumer_image_dash" style="min-height:140px;border:2px dashed #C8D9E6;border-radius:16px;background:#F6F9FB;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;cursor:pointer;padding:20px;text-align:center;transition:border-color 0.15s">
+            <input type="file" name="consumer_image" id="consumer_image_dash" accept="image/*" style="display:none" onchange="handleDashImageSelected(event)">
+            <div style="font-size:28px">📷</div>
+            <span id="dashUploadLabelText" style="font-size:14px;font-weight:600;color:#2F4156">Click to upload product photo</span>
+            <span style="font-size:12px;color:#567C8D">Directly runs AI visual verification & shows report</span>
+          </label>
+
+          <button type="submit" class="action-btn" style="height:48px;border:0;border-radius:999px;background:#2F4156;color:#fff;font:inherit;font-size:14px;font-weight:600;cursor:pointer;box-shadow:0 8px 18px -6px rgba(47,65,86,0.28)">
+            Verify Product with AI
+          </button>
         </form>
       </div>
 
@@ -352,12 +361,23 @@
     });
   }
 
-  function handleVerifySubmit(e) {
-    e.preventDefault();
-    const serial = document.getElementById('verifySerialInput').value.trim();
-    if (serial) {
-      window.location.href = '/verify/' + encodeURIComponent(serial);
+  function handleDashImageSelected(e) {
+    const f = e.target.files[0];
+    if (f) {
+      document.getElementById('dashUploadLabelText').textContent = 'Selected: ' + f.name;
     }
+  }
+
+  function handleVerifySubmit(e) {
+    const fileInput = document.getElementById('consumer_image_dash');
+    const serial = document.getElementById('verifySerialInput').value.trim();
+    if (!fileInput || !fileInput.files || fileInput.files.length === 0) {
+      e.preventDefault();
+      if (serial) {
+        window.location.href = '/verify/' + encodeURIComponent(serial);
+      }
+    }
+    // If photo is attached, allows normal POST submission directly to /verify-image
   }
 
   // Lookup timeline trail
