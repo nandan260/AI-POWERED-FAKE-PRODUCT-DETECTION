@@ -313,10 +313,24 @@ def assign_product():
 
         serial_no = product[1]
 
+        # Look up seller shop name
+        cursor.execute("SELECT shop_name FROM sellers WHERE id=?", (seller_id,))
+        s_row = cursor.fetchone()
+        seller_name = s_row[0] if s_row else str(seller_id)
+
         # Call blockchain with graceful fallback
         tx_hash = None
         try:
-            tx_hash = assign_seller(str(serial_no), str(seller_id))
+            try:
+                b_info = verify_product(str(serial_no))
+                if not b_info.get("exists"):
+                    cursor.execute("SELECT brand FROM products WHERE id=?", (product_id,))
+                    b_row = cursor.fetchone()
+                    brand_val = b_row[0] if b_row else "Brand"
+                    register_product(str(serial_no), str(brand_val))
+            except Exception:
+                pass
+            tx_hash = assign_seller(str(serial_no), str(seller_name))
             print("Seller Blockchain TX:", tx_hash)
         except Exception as e:
             import hashlib, time
@@ -736,10 +750,24 @@ def assign_product_consumer():
 
         serial_no = product[1]
 
+        # Look up consumer full name
+        cursor.execute("SELECT full_name FROM consumers WHERE id=?", (consumer_id,))
+        c_row = cursor.fetchone()
+        consumer_name = c_row[0] if c_row else str(consumer_id)
+
         # Call blockchain with graceful fallback
         tx_hash = None
         try:
-            tx_hash = assign_consumer(str(serial_no), str(consumer_id))
+            try:
+                b_info = verify_product(str(serial_no))
+                if not b_info.get("exists"):
+                    cursor.execute("SELECT brand FROM products WHERE id=?", (product_id,))
+                    b_row = cursor.fetchone()
+                    brand_val = b_row[0] if b_row else "Brand"
+                    register_product(str(serial_no), str(brand_val))
+            except Exception:
+                pass
+            tx_hash = assign_consumer(str(serial_no), str(consumer_name))
             print("Consumer Blockchain TX:", tx_hash)
         except Exception as e:
             import hashlib, time
@@ -1360,10 +1388,63 @@ def verify_product_page(serial_no):
 
     product = cursor.fetchone()
 
+    db_seller_name = ""
+    db_consumer_name = ""
+    if product:
+        cursor.execute("""
+            SELECT s.shop_name 
+            FROM ownership_history h 
+            JOIN sellers s ON h.to_owner_id = s.id 
+            WHERE h.product_id = (SELECT id FROM products WHERE serial_no=?) 
+              AND h.to_owner_type = 'Seller' 
+            ORDER BY h.id DESC LIMIT 1
+        """, (serial_no,))
+        s_row = cursor.fetchone()
+        if s_row:
+            db_seller_name = s_row[0]
+        elif product[6] == "Seller":
+            cursor.execute("SELECT s.shop_name FROM products p JOIN sellers s ON p.current_owner_id = s.id WHERE p.serial_no=?", (serial_no,))
+            s_fallback = cursor.fetchone()
+            if s_fallback:
+                db_seller_name = s_fallback[0]
+
+        cursor.execute("""
+            SELECT c.full_name 
+            FROM ownership_history h 
+            JOIN consumers c ON h.to_owner_id = c.id 
+            WHERE h.product_id = (SELECT id FROM products WHERE serial_no=?) 
+              AND h.to_owner_type = 'Consumer' 
+            ORDER BY h.id DESC LIMIT 1
+        """, (serial_no,))
+        c_row = cursor.fetchone()
+        if c_row:
+            db_consumer_name = c_row[0]
+        elif product[6] == "Consumer":
+            cursor.execute("SELECT c.full_name FROM products p JOIN consumers c ON p.current_owner_id = c.id WHERE p.serial_no=?", (serial_no,))
+            c_fallback = cursor.fetchone()
+            if c_fallback:
+                db_consumer_name = c_fallback[0]
+
     try:
         blockchain_data = verify_product(serial_no)
+        # If product is in DB but missing from current contract, auto-sync to blockchain
+        if product and (not blockchain_data.get("exists") or not blockchain_data.get("manufacturer")):
+            try:
+                register_product(str(serial_no), str(product[0]))
+                if db_seller_name:
+                    assign_seller(str(serial_no), str(db_seller_name))
+                if db_consumer_name:
+                    assign_consumer(str(serial_no), str(db_consumer_name))
+                blockchain_data = verify_product(serial_no)
+            except Exception as sync_err:
+                print("Auto-sync to blockchain failed:", sync_err)
     except Exception as e:
         blockchain_data = {"manufacturer": "", "seller": "", "consumer": "", "exists": False}
+
+    if not blockchain_data.get("seller") and db_seller_name:
+        blockchain_data["seller"] = db_seller_name
+    if not blockchain_data.get("consumer") and db_consumer_name:
+        blockchain_data["consumer"] = db_consumer_name
 
     cursor.execute("""
     SELECT brand, product_name, model_name, serial_no, original_image, status
@@ -1457,15 +1538,52 @@ def verify_image():
 
     confidence_percent = round(confidence * 100, 2)
     similarity_percent = round(float(similarity), 2)
-    blockchain_data = verify_product(serial_no)
+
+    # Query DB seller and consumer names
+    conn_db = sqlite3.connect("database.db")
+    cur_db = conn_db.cursor()
+    cur_db.execute("""
+        SELECT s.shop_name 
+        FROM ownership_history h 
+        JOIN sellers s ON h.to_owner_id = s.id 
+        WHERE h.product_id = (SELECT id FROM products WHERE serial_no=?) 
+          AND h.to_owner_type = 'Seller' 
+        ORDER BY h.id DESC LIMIT 1
+    """, (serial_no,))
+    s_r = cur_db.fetchone()
+    db_seller_name = s_r[0] if s_r else ""
+
+    cur_db.execute("""
+        SELECT c.full_name 
+        FROM ownership_history h 
+        JOIN consumers c ON h.to_owner_id = c.id 
+        WHERE h.product_id = (SELECT id FROM products WHERE serial_no=?) 
+          AND h.to_owner_type = 'Consumer' 
+        ORDER BY h.id DESC LIMIT 1
+    """, (serial_no,))
+    c_r = cur_db.fetchone()
+    db_consumer_name = c_r[0] if c_r else ""
+    conn_db.close()
+
+    try:
+        blockchain_data = verify_product(serial_no)
+        if not blockchain_data.get("exists") or not blockchain_data.get("manufacturer"):
+            try:
+                register_product(str(serial_no), str(product[1]))
+                if db_seller_name:
+                    assign_seller(str(serial_no), str(db_seller_name))
+                if db_consumer_name:
+                    assign_consumer(str(serial_no), str(db_consumer_name))
+                blockchain_data = verify_product(serial_no)
+            except Exception:
+                pass
+    except Exception:
+        blockchain_data = {"manufacturer": "", "seller": "", "consumer": "", "exists": False}
 
     blockchain_verified = blockchain_data["exists"]
-
-    manufacturer_name = blockchain_data["manufacturer"]
- 
-    seller_name = blockchain_data["seller"]
-
-    consumer_name = blockchain_data["consumer"] 
+    manufacturer_name = blockchain_data["manufacturer"] or product[1]
+    seller_name = blockchain_data["seller"] or db_seller_name
+    consumer_name = blockchain_data["consumer"] or db_consumer_name 
 
     return render_template(
     "ai_verification.html",

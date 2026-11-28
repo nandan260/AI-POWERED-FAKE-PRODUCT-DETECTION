@@ -62,3 +62,85 @@ with open(info_path, "w", encoding="utf-8") as file:
 print("Contract deployed successfully!")
 print("Contract Address:", contract_address)
 print("Saved details to:", info_path)
+
+# Automatically synchronize existing database products onto the new contract
+db_path = base_dir.parent / "database.db"
+if db_path.exists():
+    try:
+        import sqlite3
+        conn = sqlite3.connect(db_path)
+        cursor = conn.cursor()
+
+        cursor.execute("SELECT id, brand, serial_no, current_owner_type, current_owner_id, status FROM products")
+        db_products = cursor.fetchall()
+
+        contract_instance = w3.eth.contract(
+            address=contract_address,
+            abi=contract_interface["abi"]
+        )
+
+        synced_count = 0
+        for prod in db_products:
+            p_id, brand, serial_no, owner_type, owner_id, status = prod
+            serial_no_str = str(serial_no).strip()
+            brand_str = str(brand or "Brand").strip()
+
+            # 1. Register product
+            tx = contract_instance.functions.registerProduct(serial_no_str, brand_str).transact({
+                "from": account,
+                "gas": 500000
+            })
+            w3.eth.wait_for_transaction_receipt(tx)
+
+            # 2. Check seller assignment
+            cursor.execute("""
+                SELECT s.shop_name 
+                FROM ownership_history h 
+                JOIN sellers s ON h.to_owner_id = s.id 
+                WHERE h.product_id = ? AND h.to_owner_type = 'Seller' 
+                ORDER BY h.id DESC LIMIT 1
+            """, (p_id,))
+            s_row = cursor.fetchone()
+            seller_name = s_row[0] if s_row else None
+            if not seller_name and owner_type == "Seller" and owner_id:
+                cursor.execute("SELECT shop_name FROM sellers WHERE id = ?", (owner_id,))
+                s_fallback = cursor.fetchone()
+                if s_fallback:
+                    seller_name = s_fallback[0]
+
+            if seller_name:
+                tx_s = contract_instance.functions.assignSeller(serial_no_str, str(seller_name)).transact({
+                    "from": account,
+                    "gas": 500000
+                })
+                w3.eth.wait_for_transaction_receipt(tx_s)
+
+            # 3. Check consumer assignment
+            cursor.execute("""
+                SELECT c.full_name 
+                FROM ownership_history h 
+                JOIN consumers c ON h.to_owner_id = c.id 
+                WHERE h.product_id = ? AND h.to_owner_type = 'Consumer' 
+                ORDER BY h.id DESC LIMIT 1
+            """, (p_id,))
+            c_row = cursor.fetchone()
+            consumer_name = c_row[0] if c_row else None
+            if not consumer_name and owner_type == "Consumer" and owner_id:
+                cursor.execute("SELECT full_name FROM consumers WHERE id = ?", (owner_id,))
+                c_fallback = cursor.fetchone()
+                if c_fallback:
+                    consumer_name = c_fallback[0]
+
+            if consumer_name:
+                tx_c = contract_instance.functions.assignConsumer(serial_no_str, str(consumer_name)).transact({
+                    "from": account,
+                    "gas": 500000
+                })
+                w3.eth.wait_for_transaction_receipt(tx_c)
+
+            synced_count += 1
+
+        conn.close()
+        print(f"Synchronized {synced_count} existing database product(s) to new contract.")
+    except Exception as e:
+        print("Warning: Database sync to blockchain failed:", e)

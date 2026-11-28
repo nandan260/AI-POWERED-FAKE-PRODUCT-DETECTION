@@ -213,6 +213,11 @@
                     <span style="width:7px;height:7px;border-radius:999px;background:#2F4156"></span>
                     Verified on Smart Contract
                   </span>
+                {% elif product %}
+                  <span style="display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:999px;background:#EAF1F6;font-size:12px;font-weight:600;color:#2F4156;border:1px solid #C8D9E6">
+                    <span style="width:7px;height:7px;border-radius:999px;background:#2F4156"></span>
+                    Verified in Product Registry
+                  </span>
                 {% else %}
                   <span style="display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:999px;background:#FEF2F2;font-size:12px;font-weight:600;color:#991B1B;border:1px solid #FECACA">
                     <span style="width:7px;height:7px;border-radius:999px;background:#DC2626"></span>
@@ -232,11 +237,11 @@
                 </div>
                 <div class="detail-row">
                   <span class="detail-label">Authorized Seller</span>
-                  <span class="detail-value">{{ (blockchain.seller if blockchain and blockchain.seller else 'Not Assigned') }}</span>
+                  <span class="detail-value">{{ (blockchain.seller if blockchain and blockchain.seller else (seller_name or 'Not Assigned')) }}</span>
                 </div>
                 <div class="detail-row">
                   <span class="detail-label">Consumer Custody</span>
-                  <span class="detail-value">{{ (blockchain.consumer if blockchain and blockchain.consumer else 'Not Assigned') }}</span>
+                  <span class="detail-value">{{ (blockchain.consumer if blockchain and blockchain.consumer else (consumer_name or 'Not Assigned')) }}</span>
                 </div>
               </div>
             </div>
