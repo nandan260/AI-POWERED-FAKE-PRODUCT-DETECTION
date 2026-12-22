@@ -176,8 +176,8 @@ Events emitted: `ProductRegistered`, `SellerAssigned`, `ConsumerAssigned`.
 
 1. **AI Classification & Visual Similarity (`app.py`):**
    - `prediction == "genuine"` AND `similarity >= 85%` → **`GENUINE PRODUCT`**
-   - `similarity < 50%` → **`FAKE PRODUCT`**
-   - Otherwise (`50–84%` or CNN = `fake` with `similarity >= 50%`) → **`MANUAL INSPECTION REQUIRED`**
+   - `similarity < 60%`, OR (`prediction == "fake"` AND `similarity < 85%`), OR (`prediction == "fake"` AND `confidence >= 75%`) → **`FAKE PRODUCT`**
+   - Otherwise → **`MANUAL INSPECTION REQUIRED`**
 2. **On-Chain Image Hash Check (`verifyImageHash()`):**
    - `uploaded_hash == registered_hash` → **`IMAGE HASH MATCH`**
    - `uploaded_hash != registered_hash` → **`IMAGE HASH MISMATCH – POSSIBLE TAMPERING`**

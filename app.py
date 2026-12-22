@@ -404,7 +404,7 @@ def assign_product():
             transfer_date,
             blockchain_hash
         )
-        VALUES (?, ?, ?, ?, ?, datetime('now'), ?)
+        VALUES (?, ?, ?, ?, ?, datetime('now', 'localtime'), ?)
         """,
         (
             product_id,
@@ -845,7 +845,7 @@ def assign_product_consumer():
             transfer_date,
             blockchain_hash
         )
-        VALUES (?, ?, ?, ?, ?, datetime('now'), ?)
+        VALUES (?, ?, ?, ?, ?, datetime('now', 'localtime'), ?)
         """,
         (
             product_id,
@@ -1578,7 +1578,11 @@ def verify_image():
     )
     if similarity >= 85 and prediction == "genuine":
         final_result = "GENUINE PRODUCT"
-    elif similarity < 50:
+    elif (
+        similarity < 60
+        or (prediction == "fake" and similarity < 85)
+        or (prediction == "fake" and confidence >= 0.75)
+    ):
         final_result = "FAKE PRODUCT"
     else:
         final_result = "MANUAL INSPECTION REQUIRED"
