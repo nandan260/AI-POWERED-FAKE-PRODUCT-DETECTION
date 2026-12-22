@@ -93,7 +93,7 @@
         <a href="/consumer/dashboard" class="nav-btn">Dashboard</a>
         <a href="/consumer/products" class="nav-btn active">My Products</a>
         <a href="/verify" class="nav-btn">Verify</a>
-        <a href="/history" class="nav-btn">Ledger</a>
+        <a href="/history" class="nav-btn">Product Tracking</a>
       </nav>
     </div>
 
@@ -169,7 +169,7 @@
 
               <div style="margin-top:auto;display:flex;align-items:center;gap:8px;padding-top:8px">
                 <a href="/history/{{ product[4] }}" style="flex:1;height:36px;border-radius:999px;border:1px solid #C8D9E6;font-size:12px;font-weight:600;color:#2F4156;display:flex;align-items:center;justify-content:center;background:#fff">
-                  ⛓ Ledger
+                  Track ID
                 </a>
                 <a href="/verify/{{ product[4] }}" style="flex:1;height:36px;border-radius:999px;background:#2F4156;color:#fff;font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center">
                   Verify
@@ -186,7 +186,7 @@
             <div style="font-size:16px;font-weight:700;color:#2F4156">No Products in Your Vault</div>
             <div style="font-size:13px;margin:6px 0 18px">When sellers transfer product certificates to your account, they will appear here.</div>
             <a href="/verify" style="padding:10px 24px;border-radius:999px;background:#2F4156;color:#fff;font-size:13px;font-weight:600;display:inline-flex">
-              Run AI Authenticity Check
+              Verify Product Image
             </a>
           </div>
         {% endif %}

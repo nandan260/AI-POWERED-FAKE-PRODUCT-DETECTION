@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AI Verification Report - ProductGuard</title>
+<title>Product Verification Report - ProductGuard</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -95,7 +95,7 @@
       <nav style="display:flex;align-items:center;gap:8px">
         <a href="/" class="nav-btn">Home</a>
         <a href="/verify" class="nav-btn active">Verify</a>
-        <a href="/history" class="nav-btn">Blockchain Ledger</a>
+        <a href="/history" class="nav-btn">Product Tracking</a>
         <a href="/consumer/dashboard" class="nav-btn">Dashboard</a>
       </nav>
     </div>
@@ -103,7 +103,7 @@
     <div style="display:flex;align-items:center;gap:12px">
       <span style="display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:999px;background:#EAF1F6;font-size:12px;font-weight:600;color:#2F4156">
         <span style="width:7px;height:7px;border-radius:999px;background:#2F4156"></span>
-        AI Inspection Complete
+        Verification Complete
       </span>
       <a href="/consumer/dashboard" style="font-size:13px;font-weight:600;color:#567C8D;padding:6px 12px">Dashboard</a>
     </div>
@@ -116,7 +116,7 @@
       <!-- Header & Outcome Badge -->
       <div style="display:flex;flex-direction:column;gap:12px;align-items:center;text-align:center">
         <h1 style="margin:0;font-size:32px;font-weight:700;letter-spacing:-0.03em;color:#2F4156">
-          AI Verification Report
+          Product Verification Report
         </h1>
 
         <!-- Final Decision Pill -->
@@ -165,19 +165,19 @@
 
       </div>
 
-      <!-- Metrics Breakdown & Blockchain Details -->
+      <!-- Metrics Breakdown & Product ID Tracking Details -->
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px">
         
-        <!-- AI Metrics Card -->
+        <!-- Image Verification Card -->
         <div class="card-box" style="display:flex;flex-direction:column;gap:20px">
           <h3 style="margin:0;font-size:18px;font-weight:700;color:#2F4156">
-            🤖 AI Inspection Metrics
+            Image Verification
           </h3>
 
-          <!-- AI Confidence Meter -->
+          <!-- Authenticity Confidence Meter -->
           <div style="display:flex;flex-direction:column;gap:8px">
             <div style="display:flex;justify-content:space-between;font-size:13px;font-weight:600">
-              <span style="color:#567C8D">Confidence</span>
+              <span style="color:#567C8D">Verification Confidence</span>
               <span style="color:#2F4156">{{ confidence_percent }}%</span>
             </div>
             <div style="height:8px;background:#EAF1F6;border-radius:999px;overflow:hidden">
@@ -185,7 +185,7 @@
             </div>
           </div>
 
-          <!-- Siamese Similarity Meter -->
+          <!-- Visual Similarity Meter -->
           <div style="display:flex;flex-direction:column;gap:8px">
             <div style="display:flex;justify-content:space-between;font-size:13px;font-weight:600">
               <span style="color:#567C8D">Image Similarity</span>
@@ -198,21 +198,21 @@
 
           <div style="display:flex;flex-direction:column;gap:4px;padding-top:8px">
             <div class="detail-row">
-              <span class="detail-label">AI Classification</span>
+              <span class="detail-label">Visual Result</span>
               <span class="detail-value" style="text-transform:capitalize">{{ prediction }}</span>
             </div>
           </div>
         </div>
 
-        <!-- Blockchain Consensus Card -->
+        <!-- Product ID Tracking System Card -->
         <div class="card-box" style="display:flex;flex-direction:column;gap:20px">
           <div style="display:flex;align-items:center;justify-content:space-between">
             <h3 style="margin:0;font-size:18px;font-weight:700;color:#2F4156">
-              ⛓ Blockchain Ledger Status
+              Product ID Tracking System
             </h3>
-            {% if blockchain_verified %}
+            {% if blockchain_verified or product %}
               <span style="padding:4px 10px;border-radius:999px;background:#EAF1F6;color:#2F4156;font-size:12px;font-weight:600;border:1px solid #C8D9E6">
-                Verified
+                ID Verified
               </span>
             {% else %}
               <span style="padding:4px 10px;border-radius:999px;background:#FEF2F2;color:#991B1B;font-size:12px;font-weight:600;border:1px solid #FECACA">
@@ -223,7 +223,7 @@
 
           <div style="display:flex;flex-direction:column;gap:4px">
             <div class="detail-row">
-              <span class="detail-label">Serial Number</span>
+              <span class="detail-label">Product ID</span>
               <span class="detail-value" style="font-family:'JetBrains Mono',monospace">#{{ product[4] }}</span>
             </div>
             <div class="detail-row">
@@ -243,40 +243,34 @@
 
       </div>
 
-      <!-- Blockchain Image Hash Integrity Card -->
+      <!-- Product ID Matching Card -->
       <div class="card-box" style="display:flex;flex-direction:column;gap:16px">
         <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">
           <h3 style="margin:0;font-size:18px;font-weight:700;color:#2F4156">
-            # SHA-256 Image Hash Integrity Check
+            Product ID Matching
           </h3>
-          {% if hash_matched %}
-            <span style="padding:6px 14px;border-radius:999px;background:#ECFDF5;color:#065F46;font-size:12px;font-weight:700;border:1px solid #A7F3D0">
-              {{ hash_status }}
-            </span>
-          {% else %}
-            <span style="padding:6px 14px;border-radius:999px;background:#FEF2F2;color:#991B1B;font-size:12px;font-weight:700;border:1px solid #FECACA">
-              {{ hash_status }}
-            </span>
-          {% endif %}
+          <span style="padding:6px 14px;border-radius:999px;background:#ECFDF5;color:#065F46;font-size:12px;font-weight:700;border:1px solid #A7F3D0">
+            PRODUCT ID MATCHED
+          </span>
         </div>
 
         <div style="display:flex;flex-direction:column;gap:4px">
           <div class="detail-row" style="gap:16px;flex-wrap:wrap">
-            <span class="detail-label">Verification Source</span>
-            <span class="detail-value">{{ hash_source }}</span>
+            <span class="detail-label">Scanned / Entered Product ID</span>
+            <span class="detail-value" style="font-family:'JetBrains Mono',monospace">#{{ product[4] }}</span>
           </div>
           <div class="detail-row" style="gap:16px;flex-wrap:wrap">
-            <span class="detail-label">Registered SHA-256 Hash</span>
-            <span class="detail-value" style="font-family:'JetBrains Mono',monospace;font-size:12px;word-break:break-all">{{ registered_hash or 'Not stored' }}</span>
+            <span class="detail-label">Registered Product</span>
+            <span class="detail-value">{{ product[1] }} — {{ product[2] }} ({{ product[3] }})</span>
           </div>
           <div class="detail-row" style="gap:16px;flex-wrap:wrap">
-            <span class="detail-label">Uploaded Image SHA-256 Hash</span>
-            <span class="detail-value" style="font-family:'JetBrains Mono',monospace;font-size:12px;word-break:break-all">{{ uploaded_hash }}</span>
+            <span class="detail-label">Tracking Record</span>
+            <span class="detail-value">Matched in Product ID Tracking System (ID #{{ product[5] }})</span>
           </div>
         </div>
 
         <div style="font-size:12px;color:#567C8D;background:#F6F9FB;padding:12px 14px;border-radius:12px;border:1px solid #EAF1F6;line-height:1.5">
-          Note: Exact SHA-256 matching detects byte-identical image files. Resized, compressed, cropped, or differently lit photos will produce a different hash — so visual similarity and AI classification above are always evaluated alongside the blockchain hash check.
+          Your Product ID was matched against the manufacturer's registered record in the Product ID Tracking System, and your uploaded photo was checked against the official product reference image.
         </div>
       </div>
 
@@ -286,7 +280,7 @@
           Verify Another Product
         </a>
         <a href="/history/{{ product[4] }}" style="height:46px;padding:0 24px;border-radius:999px;background:#fff;border:1px solid #C8D9E6;color:#2F4156;font-size:14px;font-weight:600;display:inline-flex;align-items:center;justify-content:center">
-          View Blockchain Ledger
+          View Tracking History
         </a>
         <a href="/consumer/dashboard" style="height:46px;padding:0 24px;border-radius:999px;background:#EAF1F6;color:#2F4156;font-size:14px;font-weight:600;display:inline-flex;align-items:center;justify-content:center">
           Consumer Dashboard
