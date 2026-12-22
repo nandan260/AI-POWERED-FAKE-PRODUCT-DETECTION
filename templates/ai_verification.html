@@ -113,29 +113,11 @@
   <main style="flex:1;padding:36px 32px 64px;background:#ffffff">
     <div style="max-width:960px;margin:0 auto;display:flex;flex-direction:column;gap:28px">
 
-      <!-- Header & Outcome Badge -->
+      <!-- Header -->
       <div style="display:flex;flex-direction:column;gap:12px;align-items:center;text-align:center">
         <h1 style="margin:0;font-size:32px;font-weight:700;letter-spacing:-0.03em;color:#2F4156">
           Product Verification Report
         </h1>
-
-        <!-- Final Decision Pill -->
-        {% if "GENUINE" in final_result.upper() %}
-          <div style="display:inline-flex;align-items:center;gap:10px;padding:10px 24px;border-radius:999px;background:#EAF1F6;border:1px solid #C8D9E6;color:#2F4156;font-size:16px;font-weight:700">
-            <span style="width:10px;height:10px;border-radius:999px;background:#2F4156"></span>
-            GENUINE PRODUCT
-          </div>
-        {% elif "FAKE" in final_result.upper() %}
-          <div style="display:inline-flex;align-items:center;gap:10px;padding:10px 24px;border-radius:999px;background:#FEF2F2;border:1px solid #FECACA;color:#991B1B;font-size:16px;font-weight:700">
-            <span style="width:10px;height:10px;border-radius:999px;background:#DC2626"></span>
-            COUNTERFEIT / FAKE PRODUCT
-          </div>
-        {% else %}
-          <div style="display:inline-flex;align-items:center;gap:10px;padding:10px 24px;border-radius:999px;background:#FFFBEB;border:1px solid #FDE68A;color:#92400E;font-size:16px;font-weight:700">
-            <span style="width:10px;height:10px;border-radius:999px;background:#D97706"></span>
-            MANUAL INSPECTION REQUIRED
-          </div>
-        {% endif %}
       </div>
 
       <!-- Side-by-Side Visual Comparison -->
