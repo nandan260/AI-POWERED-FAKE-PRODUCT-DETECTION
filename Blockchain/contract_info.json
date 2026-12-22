@@ -1,6 +1,69 @@
 {
-    "address": "0x050bF39D2376dD0886aE33a6FD392285d44Cf93E",
+    "address": "0x15CD315D11Ab4e98f1aF97F5Be6C7d48892418B0",
     "abi": [
+        {
+            "anonymous": false,
+            "inputs": [
+                {
+                    "indexed": false,
+                    "internalType": "string",
+                    "name": "serialNo",
+                    "type": "string"
+                },
+                {
+                    "indexed": false,
+                    "internalType": "string",
+                    "name": "consumer",
+                    "type": "string"
+                }
+            ],
+            "name": "ConsumerAssigned",
+            "type": "event"
+        },
+        {
+            "anonymous": false,
+            "inputs": [
+                {
+                    "indexed": false,
+                    "internalType": "string",
+                    "name": "serialNo",
+                    "type": "string"
+                },
+                {
+                    "indexed": false,
+                    "internalType": "string",
+                    "name": "manufacturer",
+                    "type": "string"
+                },
+                {
+                    "indexed": false,
+                    "internalType": "string",
+                    "name": "imageHash",
+                    "type": "string"
+                }
+            ],
+            "name": "ProductRegistered",
+            "type": "event"
+        },
+        {
+            "anonymous": false,
+            "inputs": [
+                {
+                    "indexed": false,
+                    "internalType": "string",
+                    "name": "serialNo",
+                    "type": "string"
+                },
+                {
+                    "indexed": false,
+                    "internalType": "string",
+                    "name": "seller",
+                    "type": "string"
+                }
+            ],
+            "name": "SellerAssigned",
+            "type": "event"
+        },
         {
             "inputs": [
                 {
@@ -68,6 +131,11 @@
                     "type": "string"
                 },
                 {
+                    "internalType": "string",
+                    "name": "imageHash",
+                    "type": "string"
+                },
+                {
                     "internalType": "bool",
                     "name": "exists",
                     "type": "bool"
@@ -87,11 +155,50 @@
                     "internalType": "string",
                     "name": "manufacturer",
                     "type": "string"
+                },
+                {
+                    "internalType": "string",
+                    "name": "imageHash",
+                    "type": "string"
                 }
             ],
             "name": "registerProduct",
             "outputs": [],
             "stateMutability": "nonpayable",
+            "type": "function"
+        },
+        {
+            "inputs": [
+                {
+                    "internalType": "string",
+                    "name": "serialNo",
+                    "type": "string"
+                },
+                {
+                    "internalType": "string",
+                    "name": "uploadedHash",
+                    "type": "string"
+                }
+            ],
+            "name": "verifyImageHash",
+            "outputs": [
+                {
+                    "internalType": "bool",
+                    "name": "matched",
+                    "type": "bool"
+                },
+                {
+                    "internalType": "string",
+                    "name": "storedHash",
+                    "type": "string"
+                },
+                {
+                    "internalType": "bool",
+                    "name": "exists",
+                    "type": "bool"
+                }
+            ],
+            "stateMutability": "view",
             "type": "function"
         },
         {
@@ -106,22 +213,27 @@
             "outputs": [
                 {
                     "internalType": "string",
-                    "name": "",
+                    "name": "manufacturer",
                     "type": "string"
                 },
                 {
                     "internalType": "string",
-                    "name": "",
+                    "name": "seller",
                     "type": "string"
                 },
                 {
                     "internalType": "string",
-                    "name": "",
+                    "name": "consumer",
+                    "type": "string"
+                },
+                {
+                    "internalType": "string",
+                    "name": "imageHash",
                     "type": "string"
                 },
                 {
                     "internalType": "bool",
-                    "name": "",
+                    "name": "exists",
                     "type": "bool"
                 }
             ],

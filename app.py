@@ -8,10 +8,12 @@ import uuid
 from AI.compare import compare_images 
 from AI.predict import predict_image  
 from Blockchain.blockchain import (
+    calculate_image_hash,
     register_product,
     assign_seller,
     assign_consumer,
-    verify_product
+    verify_product,
+    verify_image_hash
 )
 
 AI_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "AI")
@@ -154,12 +156,49 @@ def create_database():
 
         current_owner_id INTEGER,
 
-        status TEXT
+        status TEXT,
+
+        image_hash TEXT
     )
     """)
 
+    # Migrate existing database seamlessly if image_hash column is missing
+    cols = [row[1] for row in cursor.execute("PRAGMA table_info(products)").fetchall()]
+    if "image_hash" not in cols:
+        cursor.execute("ALTER TABLE products ADD COLUMN image_hash TEXT")
+
     conn.commit()
     conn.close()
+
+
+def _get_or_compute_product_hash(cursor, product_id, original_image, existing_hash=None):
+    """Return stored SHA-256 hash or compute it from the registered product image."""
+    clean = (existing_hash or "").strip().lower()
+    if clean:
+        return clean
+    if original_image:
+        img_path = os.path.join("static", "product_images", original_image)
+        if os.path.exists(img_path):
+            clean = calculate_image_hash(img_path)
+            cursor.execute("UPDATE products SET image_hash = ? WHERE id = ?", (clean, product_id))
+            return clean
+    return ""
+
+
+def _sync_product_to_blockchain(serial_no, brand, image_hash, seller_name="", consumer_name=""):
+    """Ensure product + SHA-256 image hash + ownership exist on local Ganache contract."""
+    b_info = verify_product(str(serial_no))
+    if not b_info.get("exists"):
+        if image_hash:
+            register_product(str(serial_no), str(brand), str(image_hash))
+        b_info = verify_product(str(serial_no))
+    if b_info.get("exists"):
+        if seller_name and not b_info.get("seller"):
+            assign_seller(str(serial_no), str(seller_name))
+        if consumer_name and not b_info.get("consumer"):
+            assign_consumer(str(serial_no), str(consumer_name))
+        b_info = verify_product(str(serial_no))
+    return b_info
 
 
 @app.route("/")
@@ -321,13 +360,15 @@ def assign_product():
         # Call blockchain with graceful fallback
         tx_hash = None
         try:
+            cursor.execute("SELECT brand, original_image, image_hash FROM products WHERE id=?", (product_id,))
+            b_row = cursor.fetchone()
+            brand_val = b_row[0] if b_row else "Brand"
+            img_hash_val = _get_or_compute_product_hash(
+                cursor, product_id, b_row[1] if b_row else None, b_row[2] if b_row else None
+            )
+            conn.commit()
             try:
-                b_info = verify_product(str(serial_no))
-                if not b_info.get("exists"):
-                    cursor.execute("SELECT brand FROM products WHERE id=?", (product_id,))
-                    b_row = cursor.fetchone()
-                    brand_val = b_row[0] if b_row else "Brand"
-                    register_product(str(serial_no), str(brand_val))
+                _sync_product_to_blockchain(str(serial_no), str(brand_val), img_hash_val)
             except Exception:
                 pass
             tx_hash = assign_seller(str(serial_no), str(seller_name))
@@ -758,13 +799,15 @@ def assign_product_consumer():
         # Call blockchain with graceful fallback
         tx_hash = None
         try:
+            cursor.execute("SELECT brand, original_image, image_hash FROM products WHERE id=?", (product_id,))
+            b_row = cursor.fetchone()
+            brand_val = b_row[0] if b_row else "Brand"
+            img_hash_val = _get_or_compute_product_hash(
+                cursor, product_id, b_row[1] if b_row else None, b_row[2] if b_row else None
+            )
+            conn.commit()
             try:
-                b_info = verify_product(str(serial_no))
-                if not b_info.get("exists"):
-                    cursor.execute("SELECT brand FROM products WHERE id=?", (product_id,))
-                    b_row = cursor.fetchone()
-                    brand_val = b_row[0] if b_row else "Brand"
-                    register_product(str(serial_no), str(brand_val))
+                _sync_product_to_blockchain(str(serial_no), str(brand_val), img_hash_val)
             except Exception:
                 pass
             tx_hash = assign_consumer(str(serial_no), str(consumer_name))
@@ -1145,8 +1188,9 @@ def register():
             filename
         )
 
-        # 3. Save the uploaded image
+        # 3. Save the uploaded image and compute its SHA-256 hash
         original_image.save(image_path)
+        image_hash = calculate_image_hash(image_path)
 
         conn = sqlite3.connect("database.db")
         cursor = conn.cursor()
@@ -1170,7 +1214,7 @@ def register():
                     409
                 )
 
-            # 5. Insert the product into SQLite
+            # 5. Insert the product (with SHA-256 image hash) into SQLite
             cursor.execute("""
                 INSERT INTO products (
                     manufacturer_id,
@@ -1182,9 +1226,10 @@ def register():
                     qr_code,
                     current_owner_type,
                     current_owner_id,
-                    status
+                    status,
+                    image_hash
                 )
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """, (
                 manufacturer_id,
                 brand,
@@ -1195,22 +1240,24 @@ def register():
                 "",
                 "Manufacturer",
                 manufacturer_id,
-                "Registered"
+                "Registered",
+                image_hash
             ))
 
             conn.commit()
             product_id = cursor.lastrowid
 
-            # 6. Register the product on the blockchain
+            # 6. Register the product + SHA-256 image hash on the blockchain
             tx_hash = None
 
             try:
-                tx_hash = register_product(serial_no, brand)
+                tx_hash = register_product(serial_no, brand, image_hash)
 
                 app.logger.info(
-                    "Blockchain transaction for %s: %s",
+                    "Blockchain transaction for %s: %s (image_hash=%s)",
                     serial_no,
-                    tx_hash
+                    tx_hash,
+                    image_hash
                 )
 
                 blockchain_data = verify_product(serial_no)
@@ -1381,7 +1428,9 @@ def verify_product_page(serial_no):
     original_image,
     status,
     current_owner_type,
-    blockchain_tx
+    blockchain_tx,
+    image_hash,
+    id
     FROM products
     WHERE serial_no=?
     """, (serial_no,))
@@ -1390,7 +1439,10 @@ def verify_product_page(serial_no):
 
     db_seller_name = ""
     db_consumer_name = ""
+    db_image_hash = ""
     if product:
+        db_image_hash = _get_or_compute_product_hash(cursor, product[9], product[4], product[8])
+        conn.commit()
         cursor.execute("""
             SELECT s.shop_name 
             FROM ownership_history h 
@@ -1426,20 +1478,14 @@ def verify_product_page(serial_no):
                 db_consumer_name = c_fallback[0]
 
     try:
-        blockchain_data = verify_product(serial_no)
-        # If product is in DB but missing from current contract, auto-sync to blockchain
-        if product and (not blockchain_data.get("exists") or not blockchain_data.get("manufacturer")):
-            try:
-                register_product(str(serial_no), str(product[0]))
-                if db_seller_name:
-                    assign_seller(str(serial_no), str(db_seller_name))
-                if db_consumer_name:
-                    assign_consumer(str(serial_no), str(db_consumer_name))
-                blockchain_data = verify_product(serial_no)
-            except Exception as sync_err:
-                print("Auto-sync to blockchain failed:", sync_err)
-    except Exception as e:
-        blockchain_data = {"manufacturer": "", "seller": "", "consumer": "", "exists": False}
+        if product:
+            blockchain_data = _sync_product_to_blockchain(
+                serial_no, product[0], db_image_hash, db_seller_name, db_consumer_name
+            )
+        else:
+            blockchain_data = verify_product(serial_no)
+    except Exception:
+        blockchain_data = {"manufacturer": "", "seller": "", "consumer": "", "image_hash": "", "exists": False}
 
     if not blockchain_data.get("seller") and db_seller_name:
         blockchain_data["seller"] = db_seller_name
@@ -1474,25 +1520,12 @@ def verify_product_page(serial_no):
 @app.route("/verify-image", methods=["POST"])
 def verify_image():
 
-    # Directly log in consumer if not already logged in
-    if "consumer_id" not in session:
-        try:
-            conn_c = sqlite3.connect("database.db")
-            cur_c = conn_c.cursor()
-            cur_c.execute("SELECT id FROM consumers ORDER BY id ASC LIMIT 1")
-            c_row = cur_c.fetchone()
-            conn_c.close()
-            session["consumer_id"] = c_row[0] if c_row else 1
-        except Exception:
-            session["consumer_id"] = 1
-
-    consumer_id = session.get("consumer_id")
-
-    serial_no = request.form["serial_no"]
+    # Do NOT auto-login a logged-out user here (preserves strict logout isolation)
+    serial_no = request.form["serial_no"].strip()
 
     consumer_image = request.files["consumer_image"]
 
-    conn = sqlite3.connect("database.db")
+    conn = sqlite3.connect("database.db", timeout=30)
     cursor = conn.cursor()
 
     cursor.execute("""
@@ -1501,45 +1534,50 @@ def verify_image():
         brand,
         product_name,
         model_name,
-        serial_no
+        serial_no,
+        id,
+        image_hash
     FROM products
     WHERE serial_no=?
     """, (serial_no,))
 
     product = cursor.fetchone()
 
+    if not product:
+        conn.close()
+        return "Product Not Found", 404
+
+    db_image_hash = _get_or_compute_product_hash(cursor, product[5], product[0], product[6])
+    conn.commit()
     conn.close()
 
-    if not product:
-        return "Product Not Found"
-
-    
-  
-
+    os.makedirs(os.path.join("static", "uploaded_images"), exist_ok=True)
     filename = str(uuid.uuid4()) + "_" + secure_filename(consumer_image.filename)
 
     image_path = os.path.join(
-    "static",
-    "uploaded_images",
-    filename
+        "static",
+        "uploaded_images",
+        filename
     )
 
     consumer_image.save(image_path)
 
+    # Calculate SHA-256 hash of uploaded verification image
+    uploaded_hash = calculate_image_hash(image_path)
+
     prediction, confidence = predict_image(image_path)
     manufacturer_image = os.path.join(
-    "static",
-    "product_images",
-    product[0]
-)
+        "static",
+        "product_images",
+        product[0]
+    )
 
     similarity = compare_images(
         manufacturer_image,
         image_path
     )
     if similarity >= 85 and prediction == "genuine":
-         final_result = "GENUINE PRODUCT"
-
+        final_result = "GENUINE PRODUCT"
     elif similarity < 50:
         final_result = "FAKE PRODUCT"
     else:
@@ -1549,7 +1587,7 @@ def verify_image():
     similarity_percent = round(float(similarity), 2)
 
     # Query DB seller and consumer names
-    conn_db = sqlite3.connect("database.db")
+    conn_db = sqlite3.connect("database.db", timeout=30)
     cur_db = conn_db.cursor()
     cur_db.execute("""
         SELECT s.shop_name 
@@ -1574,42 +1612,49 @@ def verify_image():
     db_consumer_name = c_r[0] if c_r else ""
     conn_db.close()
 
+    # Verify ownership and SHA-256 image hash directly on Solidity smart contract
+    hash_matched = False
+    hash_status = "BLOCKCHAIN OFFLINE – UNABLE TO VERIFY ON-CHAIN HASH"
+    registered_hash = db_image_hash
+    hash_source = "Offline (SQLite reference only)"
+
     try:
-        blockchain_data = verify_product(serial_no)
-        if not blockchain_data.get("exists") or not blockchain_data.get("manufacturer"):
-            try:
-                register_product(str(serial_no), str(product[1]))
-                if db_seller_name:
-                    assign_seller(str(serial_no), str(db_seller_name))
-                if db_consumer_name:
-                    assign_consumer(str(serial_no), str(db_consumer_name))
-                blockchain_data = verify_product(serial_no)
-            except Exception:
-                pass
+        blockchain_data = _sync_product_to_blockchain(
+            serial_no, product[1], db_image_hash, db_seller_name, db_consumer_name
+        )
+        hash_result = verify_image_hash(serial_no, uploaded_hash)
+        hash_matched = hash_result["matched"]
+        hash_status = hash_result["status"]
+        registered_hash = hash_result["stored_hash"] or db_image_hash
+        hash_source = "Ethereum Smart Contract (Ganache)"
     except Exception:
-        blockchain_data = {"manufacturer": "", "seller": "", "consumer": "", "exists": False}
+        blockchain_data = {"manufacturer": "", "seller": "", "consumer": "", "image_hash": "", "exists": False}
 
     blockchain_verified = blockchain_data["exists"]
     manufacturer_name = blockchain_data["manufacturer"] or product[1]
     seller_name = blockchain_data["seller"] or db_seller_name
-    consumer_name = blockchain_data["consumer"] or db_consumer_name 
+    consumer_name = blockchain_data["consumer"] or db_consumer_name
 
     return render_template(
-    "ai_verification.html",
-    product=product,
-    uploaded_image=filename,
-    prediction=prediction,
-    confidence=confidence,
-    confidence_percent=confidence_percent,
-    similarity=similarity,
-    similarity_percent=similarity_percent,
-    final_result=final_result,
-
-    blockchain_verified=blockchain_verified,
-    manufacturer_name=manufacturer_name,
-    seller_name=seller_name,
-    consumer_name=consumer_name
-)
+        "ai_verification.html",
+        product=product,
+        uploaded_image=filename,
+        prediction=prediction,
+        confidence=confidence,
+        confidence_percent=confidence_percent,
+        similarity=similarity,
+        similarity_percent=similarity_percent,
+        final_result=final_result,
+        blockchain_verified=blockchain_verified,
+        manufacturer_name=manufacturer_name,
+        seller_name=seller_name,
+        consumer_name=consumer_name,
+        uploaded_hash=uploaded_hash,
+        registered_hash=registered_hash,
+        hash_matched=hash_matched,
+        hash_status=hash_status,
+        hash_source=hash_source
+    )
 
 @app.route("/ledger")
 @app.route("/history")

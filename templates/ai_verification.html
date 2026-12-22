@@ -203,7 +203,7 @@
             </div>
             <div class="detail-row">
               <span class="detail-label">Model Architecture</span>
-              <span class="detail-value">CNN + Cosine Feature Vector</span>
+              <span class="detail-value">MobileNetV2 CNN + Cosine/HSV/SSIM</span>
             </div>
           </div>
         </div>
@@ -249,6 +249,43 @@
           </div>
         </div>
 
+      </div>
+
+      <!-- Blockchain Image Hash Integrity Card -->
+      <div class="card-box" style="display:flex;flex-direction:column;gap:16px">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">
+          <h3 style="margin:0;font-size:18px;font-weight:700;color:#2F4156">
+            # SHA-256 Image Hash Integrity Check
+          </h3>
+          {% if hash_matched %}
+            <span style="padding:6px 14px;border-radius:999px;background:#ECFDF5;color:#065F46;font-size:12px;font-weight:700;border:1px solid #A7F3D0">
+              {{ hash_status }}
+            </span>
+          {% else %}
+            <span style="padding:6px 14px;border-radius:999px;background:#FEF2F2;color:#991B1B;font-size:12px;font-weight:700;border:1px solid #FECACA">
+              {{ hash_status }}
+            </span>
+          {% endif %}
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:4px">
+          <div class="detail-row" style="gap:16px;flex-wrap:wrap">
+            <span class="detail-label">Verification Source</span>
+            <span class="detail-value">{{ hash_source }}</span>
+          </div>
+          <div class="detail-row" style="gap:16px;flex-wrap:wrap">
+            <span class="detail-label">Registered SHA-256 Hash</span>
+            <span class="detail-value" style="font-family:'JetBrains Mono',monospace;font-size:12px;word-break:break-all">{{ registered_hash or 'Not stored' }}</span>
+          </div>
+          <div class="detail-row" style="gap:16px;flex-wrap:wrap">
+            <span class="detail-label">Uploaded Image SHA-256 Hash</span>
+            <span class="detail-value" style="font-family:'JetBrains Mono',monospace;font-size:12px;word-break:break-all">{{ uploaded_hash }}</span>
+          </div>
+        </div>
+
+        <div style="font-size:12px;color:#567C8D;background:#F6F9FB;padding:12px 14px;border-radius:12px;border:1px solid #EAF1F6;line-height:1.5">
+          Note: Exact SHA-256 matching detects byte-identical image files. Resized, compressed, cropped, or differently lit photos will produce a different hash — so visual similarity and AI classification above are always evaluated alongside the blockchain hash check.
+        </div>
       </div>
 
       <!-- Actions -->
