@@ -274,6 +274,43 @@
         </div>
       </div>
 
+      <!-- SHA-256 Image Hash Integrity Card -->
+      <div class="card-box" style="display:flex;flex-direction:column;gap:16px">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">
+          <h3 style="margin:0;font-size:18px;font-weight:700;color:#2F4156">
+            # SHA-256 Image Hash Integrity Check
+          </h3>
+          {% if hash_matched %}
+            <span style="padding:6px 14px;border-radius:999px;background:#ECFDF5;color:#065F46;font-size:12px;font-weight:700;border:1px solid #A7F3D0">
+              {{ hash_status }}
+            </span>
+          {% else %}
+            <span style="padding:6px 14px;border-radius:999px;background:#FEF2F2;color:#991B1B;font-size:12px;font-weight:700;border:1px solid #FECACA">
+              {{ hash_status }}
+            </span>
+          {% endif %}
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:4px">
+          <div class="detail-row" style="gap:16px;flex-wrap:wrap">
+            <span class="detail-label">Verification Source</span>
+            <span class="detail-value">{{ hash_source }}</span>
+          </div>
+          <div class="detail-row" style="gap:16px;flex-wrap:wrap">
+            <span class="detail-label">Registered SHA-256 Hash</span>
+            <span class="detail-value" style="font-family:'JetBrains Mono',monospace;font-size:12px;word-break:break-all">{{ registered_hash or 'Not stored' }}</span>
+          </div>
+          <div class="detail-row" style="gap:16px;flex-wrap:wrap">
+            <span class="detail-label">Uploaded Image SHA-256 Hash</span>
+            <span class="detail-value" style="font-family:'JetBrains Mono',monospace;font-size:12px;word-break:break-all">{{ uploaded_hash }}</span>
+          </div>
+        </div>
+
+        <div style="font-size:12px;color:#567C8D;background:#F6F9FB;padding:12px 14px;border-radius:12px;border:1px solid #EAF1F6;line-height:1.5">
+          Note: Exact SHA-256 matching detects byte-identical image files. Resized, compressed, cropped, or differently lit photos will produce a different hash — so visual similarity and image verification above are always evaluated alongside the hash check.
+        </div>
+      </div>
+
       <!-- Actions -->
       <div style="display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;padding-top:10px">
         <a href="/verify" class="action-btn" style="height:46px;padding:0 24px;border-radius:999px;background:#2F4156;color:#fff;font-size:14px;font-weight:600;display:inline-flex;align-items:center;justify-content:center">

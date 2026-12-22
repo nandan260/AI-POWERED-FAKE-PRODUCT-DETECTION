@@ -242,6 +242,10 @@
                   <span class="detail-label">Consumer Custody</span>
                   <span class="detail-value">{{ (blockchain.consumer if blockchain and blockchain.consumer else (consumer_name or 'Not Assigned')) }}</span>
                 </div>
+                <div class="detail-row" style="gap:16px;flex-wrap:wrap">
+                  <span class="detail-label">Registered Image SHA-256</span>
+                  <span class="detail-value" style="font-family:'JetBrains Mono',monospace;font-size:11px;word-break:break-all">{{ (blockchain.image_hash if blockchain and blockchain.image_hash else 'Not recorded on chain') }}</span>
+                </div>
               </div>
             </div>
 
